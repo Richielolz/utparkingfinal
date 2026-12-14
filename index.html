@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="臺北市立大學臨時停車申請系統，提供申請資料填寫、內容確認與送出結果。"
+    />
+    <title>臺北市立大學｜臨時停車申請</title>
+    <link rel="stylesheet" href="style.css" />
+    <script src="script.js" defer></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="#" aria-label="回到臨時停車申請首頁">臺北市立大學</a>
+      <span class="site-name">臨時停車申請</span>
+    </header>
+
+    <main class="page-shell">
+      <section id="form-screen" class="screen is-active" aria-labelledby="form-title">
+        <div class="page-heading">
+          <h1 id="form-title">臨時停車申請</h1>
+          <p>請填寫申請資料，確認後送出。</p>
+        </div>
+
+        <ol class="steps" aria-label="申請步驟">
+          <li class="step is-current"><span>1</span><strong>填寫申請資料</strong></li>
+          <li class="step"><span>2</span><strong>確認申請內容</strong></li>
+          <li class="step"><span>3</span><strong>完成送出</strong></li>
+        </ol>
+
+        <p class="deadline-note">請於活動兩日前申請，並扣除例假日。實際期限依承辦單位認定。</p>
+
+        <div class="draft-bar" aria-live="polite">
+          <span id="draft-status"></span>
+          <button id="clear-draft" class="text-button" type="button" hidden>清除草稿重填</button>
+        </div>
+
+        <form id="parking-form" class="form-card" novalidate>
+          <section class="form-section" aria-labelledby="applicant-section-title">
+            <h2 id="applicant-section-title">申請人基本資料</h2>
+            <div class="field-grid">
+              <div class="field">
+                <label for="department">申請單位</label>
+                <input id="department" name="department" type="text" placeholder="例如：資訊科學系" autocomplete="organization" required />
+                <p class="field-error" data-error-for="department"></p>
+              </div>
+
+              <div class="field">
+                <label for="applicant">申請人</label>
+                <input id="applicant" name="applicant" type="text" placeholder="請填寫姓名" autocomplete="name" required />
+                <p class="field-error" data-error-for="applicant"></p>
+              </div>
+
+              <div class="field">
+                <label for="email">Email</label>
+                <input id="email" name="email" type="email" placeholder="name@example.com" autocomplete="email" required />
+                <p class="field-help">作為本次申請的聯絡信箱。</p>
+                <p class="field-error" data-error-for="email"></p>
+              </div>
+
+              <div class="field">
+                <label for="application-date">申請日期</label>
+                <input id="application-date" name="applicationDate" type="date" readonly />
+                <p class="field-help">自動帶入今日日期。</p>
+              </div>
+            </div>
+          </section>
+
+          <section class="form-section" aria-labelledby="event-section-title">
+            <h2 id="event-section-title">活動與停車資料</h2>
+            <div class="field-grid">
+              <div class="field">
+                <label for="event-name">活動名稱</label>
+                <input id="event-name" name="eventName" type="text" placeholder="例如：校際交流研討會" required />
+                <p class="field-error" data-error-for="event-name"></p>
+              </div>
+
+              <div class="field">
+                <label for="event-date">活動日期</label>
+                <input id="event-date" name="eventDate" type="date" required />
+                <p class="field-help" id="event-date-help"></p>
+                <p class="field-error" data-error-for="event-date"></p>
+                <p class="field-warning" id="event-date-warning" hidden></p>
+              </div>
+
+              <div class="field">
+                <label for="enter-time">預計進入時間</label>
+                <input id="enter-time" name="enterTime" type="time" required />
+                <p class="field-error" data-error-for="enter-time"></p>
+              </div>
+
+              <div class="field">
+                <label for="leave-time">預計離開時間</label>
+                <input id="leave-time" name="leaveTime" type="time" required />
+                <p class="field-error" data-error-for="leave-time"></p>
+              </div>
+            </div>
+
+            <fieldset class="campus-fieldset">
+              <legend>停車校區</legend>
+              <div class="campus-options">
+                <label class="campus-option">
+                  <input type="radio" name="campus" value="博愛校區" checked />
+                  <span>博愛校區</span>
+                </label>
+                <label class="campus-option">
+                  <input type="radio" name="campus" value="天母校區" />
+                  <span>天母校區</span>
+                </label>
+              </div>
+            </fieldset>
+
+            <div class="field remark-field">
+              <label for="remark">備註<span class="optional">（選填）</span></label>
+              <textarea id="remark" name="remark" rows="3" maxlength="200" placeholder="例如：貴賓約 9:30 抵達，需停靠行政大樓旁"></textarea>
+              <p class="field-help"><span id="remark-count">0</span> / 200 字</p>
+            </div>
+          </section>
+
+          <section class="form-section vehicle-section" aria-labelledby="vehicle-section-title">
+            <div class="section-heading-row">
+              <div>
+                <h2 id="vehicle-section-title">車輛名單</h2>
+                <p>校園採車牌辨識，請確認車號英文字母與數字正確。</p>
+              </div>
+              <span id="vehicle-count" class="vehicle-count">1 輛</span>
+            </div>
+
+            <div id="vehicle-list" class="vehicle-list"></div>
+
+            <button id="add-vehicle" class="add-vehicle-button" type="button">＋ 新增一筆車輛</button>
+          </section>
+
+          <section class="form-section" aria-labelledby="notice-section-title">
+            <h2 id="notice-section-title">注意事項</h2>
+            <ol class="notice-list">
+              <li>車輛進出停車場一律按規定路線、限速行駛，並應停在停車格內，不得任意停放妨礙交通，違規者將拒絕再次申請。</li>
+              <li>本停車場僅提供車位，對車輛及車內物品不負保管責任，若造成損壞及遺失，概不負責，地震及颱風等天災時亦同。若於校園發生擦撞事故，由雙方人員自行解決，與本校無涉。</li>
+            </ol>
+            <div class="agree-field">
+              <label class="agree-option">
+                <input id="agree" name="agree" type="checkbox" required />
+                <span>我已閱讀並同意上述注意事項，並會轉知車輛聯絡人。</span>
+              </label>
+              <p class="field-error" data-error-for="agree"></p>
+            </div>
+          </section>
+        </form>
+
+        <div class="screen-actions form-actions">
+          <p id="form-status" aria-live="polite">下一步會顯示完整資料供您確認。</p>
+          <button id="review-button" class="button button-primary" type="button">檢查並確認 →</button>
+        </div>
+      </section>
+
+      <section id="review-screen" class="screen" aria-labelledby="review-title" hidden>
+        <div class="page-heading">
+          <h1 id="review-title">確認申請內容</h1>
+          <p id="review-subtitle">送出前，請再次確認活動日期、校區與車號。</p>
+        </div>
+
+        <ol class="steps" aria-label="申請步驟">
+          <li class="step"><span>1</span><strong>填寫申請資料</strong></li>
+          <li class="step is-current"><span>2</span><strong>確認申請內容</strong></li>
+          <li class="step"><span>3</span><strong>完成送出</strong></li>
+        </ol>
+
+        <p id="review-deadline-warning" class="review-warning" hidden>
+          距活動已不足兩個工作天，仍可送出，但可能來不及建檔，建議同時聯繫總務處事務組。
+        </p>
+
+        <article class="review-card">
+          <section class="review-section">
+            <h2>申請人基本資料</h2>
+            <dl class="review-grid">
+              <div><dt>申請單位</dt><dd id="review-department"></dd></div>
+              <div><dt>申請人</dt><dd id="review-applicant"></dd></div>
+              <div><dt>Email</dt><dd id="review-email"></dd></div>
+              <div><dt>申請日期</dt><dd id="review-application-date"></dd></div>
+            </dl>
+          </section>
+
+          <section class="review-section">
+            <h2>活動與停車資料</h2>
+            <dl class="review-grid">
+              <div><dt>活動名稱</dt><dd id="review-event-name"></dd></div>
+              <div><dt>活動日期</dt><dd id="review-event-date"></dd></div>
+              <div><dt>進出時間</dt><dd id="review-time"></dd></div>
+              <div><dt>停車校區</dt><dd id="review-campus"></dd></div>
+              <div class="review-wide"><dt>備註</dt><dd id="review-remark"></dd></div>
+            </dl>
+          </section>
+
+          <section class="review-section">
+            <div class="section-heading-row">
+              <h2>車輛名單</h2>
+              <span id="review-vehicle-count" class="vehicle-count"></span>
+            </div>
+            <div id="review-vehicle-list" class="review-vehicle-list"></div>
+          </section>
+        </article>
+
+        <p id="lock-note" class="lock-note">送出後資料將鎖定。若有錯誤，請先返回修改。</p>
+        <div id="review-actions" class="screen-actions split-actions">
+          <button id="back-button" class="button button-secondary" type="button">返回修改</button>
+          <button id="submit-button" class="button button-primary" type="button">確認送出 →</button>
+          <button id="back-to-result-button" class="button button-secondary" type="button" hidden>← 回到申請結果</button>
+        </div>
+      </section>
+
+      <section id="success-screen" class="screen" aria-labelledby="success-page-title" hidden>
+        <div class="page-heading result-heading">
+          <h1 id="success-page-title">申請結果</h1>
+        </div>
+
+        <ol class="steps" aria-label="申請步驟">
+          <li class="step"><span>1</span><strong>填寫申請資料</strong></li>
+          <li class="step"><span>2</span><strong>確認申請內容</strong></li>
+          <li class="step is-current"><span>3</span><strong>完成送出</strong></li>
+        </ol>
+
+        <article class="success-card">
+          <div class="success-icon" aria-hidden="true">
+            <span></span>
+          </div>
+          <h2>申請已送出</h2>
+          <p class="success-lead">您的臨時停車申請資料已完成送出。</p>
+          <p class="success-note">送出成功不代表已核准，請依校方後續通知辦理。</p>
+
+          <dl class="success-summary">
+            <div><dt>申請編號</dt><dd id="success-id" class="success-id"></dd></div>
+            <div><dt>停車校區</dt><dd id="success-campus"></dd></div>
+            <div><dt>申請車輛</dt><dd id="success-vehicle-count"></dd></div>
+          </dl>
+
+          <ol class="progress-list" aria-label="後續審核流程">
+            <li class="is-done">申請已送出</li>
+            <li>申請單位主管確認</li>
+            <li>總務處車牌建檔</li>
+          </ol>
+
+          <div class="success-actions">
+            <button id="view-submission-button" class="button button-secondary" type="button">
+              查看本次申請內容
+            </button>
+            <button id="print-button" class="button button-secondary" type="button">列印申請表</button>
+          </div>
+          <button id="new-application-button" class="text-button new-application-button" type="button">
+            再申請一筆（保留申請人資料）
+          </button>
+        </article>
+      </section>
+
+      <footer class="site-footer">申請資料僅供本次停車申請與必要聯繫使用。</footer>
+    </main>
+
+    <!-- 列印專用：畫面上不顯示，按「列印申請表」時排成紙本格式 -->
+    <section id="print-sheet" class="print-sheet" aria-hidden="true">
+      <div class="print-title-row">
+        <h1>臺北市立大學臨時停車申請表</h1>
+        <p>申請編號：<span data-print="id"></span></p>
+      </div>
+      <p class="print-deadline">◎申請期限為活動 2 日前提出（扣除例假日）◎</p>
+
+      <table class="print-table">
+        <colgroup><col class="print-head-col" /><col /><col class="print-head-col" /><col /></colgroup>
+        <tbody>
+          <tr><th>申請單位</th><td data-print="department"></td><th>申請日期</th><td data-print="applicationDate"></td></tr>
+          <tr><th>申請人</th><td data-print="applicant"></td><th>Email</th><td data-print="email"></td></tr>
+          <tr><th>停車校區</th><td colspan="3" data-print="campus"></td></tr>
+          <tr><th>活動日期</th><td colspan="3" data-print="eventDate"></td></tr>
+          <tr><th>活動名稱</th><td colspan="3" data-print="eventName"></td></tr>
+        </tbody>
+      </table>
+
+      <table class="print-table print-vehicles">
+        <caption>貴賓名單（本校採車牌辨識系統，請務必確認車號正確）</caption>
+        <thead>
+          <tr><th>序</th><th>車號</th><th>姓名（手機）</th><th>進入校區起訖時間</th></tr>
+        </thead>
+        <tbody id="print-vehicle-rows"></tbody>
+      </table>
+
+      <table class="print-table">
+        <colgroup><col class="print-head-col" /><col /><col class="print-head-col" /><col /></colgroup>
+        <tbody>
+          <tr class="print-sign-row"><th>申請人</th><td></td><th>申請單位主管</th><td></td></tr>
+          <tr class="print-sign-row"><th>總務處事務組</th><td></td><th>車牌系統建檔</th><td>　　年　　月　　日</td></tr>
+          <tr><th>備註</th><td colspan="3" data-print="remark"></td></tr>
+        </tbody>
+      </table>
+
+      <div class="print-notice">
+        <p>※注意事項：</p>
+        <ol>
+          <li>車輛進出停車場一律按規定路線、限速行駛，並應停在停車格內，不得任意停放妨礙交通，違規者將拒絕再次申請。</li>
+          <li>本停車場僅提供車位，對車輛及車內物品不負保管責任，若造成損壞及遺失，概不負責，地震及颱風等天災時亦同。若於校園發生擦撞事故，由雙方人員自行解決，與本校無涉。</li>
+        </ol>
+      </div>
+      <p class="print-footer">本表由線上申請系統產生・列印時間 <span data-print="printedAt"></span></p>
+    </section>
+
+    <template id="vehicle-template">
+      <article class="vehicle-card">
+        <div class="vehicle-card-heading">
+          <h3></h3>
+          <button class="remove-vehicle-button" type="button">刪除此車輛</button>
+        </div>
+        <div class="vehicle-field-grid">
+          <div class="field">
+            <label>車號</label>
+            <input class="vehicle-plate" type="text" placeholder="例如：ABC-1234" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="9" required />
+            <p class="field-error"></p>
+          </div>
+          <div class="field">
+            <label>姓名</label>
+            <input class="vehicle-name" type="text" placeholder="車輛聯絡人" required />
+            <p class="field-error"></p>
+          </div>
+          <div class="field">
+            <label>手機</label>
+            <input class="vehicle-phone" type="tel" inputmode="numeric" placeholder="0912345678" maxlength="10" required />
+            <p class="field-error"></p>
+          </div>
+        </div>
+      </article>
+    </template>
+  </body>
+</html>
