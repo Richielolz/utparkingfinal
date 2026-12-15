@@ -11,6 +11,7 @@
  *  5. 活動日期自動顯示星期，並計算是否已不足 2 個工作天
  *  6. 草稿自動儲存到 localStorage，重新整理也不會不見
  *  7. 送出後產生申請編號，可查看內容或列印成紙本格式
+ *  8. 右上角「申請審核」：管理員登入後可同意／不同意申請（前端展示）
  * ========================================================= */
 
 /* ---------- 設定 ---------- */
@@ -19,6 +20,8 @@ const CONFIG = {
   minLeadWorkdays: 2,
   draftKey: "utaipei-parking-draft-v1",
   historyKey: "utaipei-parking-history-v1",
+  reviewsKey: "utaipei-parking-reviews-v1",
+  adminSessionKey: "utaipei-parking-admin",
   // 國定假日（格式 YYYY-MM-DD），週六日已自動排除。
   // 請依人事行政總處公告的辦公日曆表補上，例如 "2027-01-01"。
   holidays: [],
@@ -100,7 +103,10 @@ const screens = {
   form: $("#form-screen"),
   review: $("#review-screen"),
   success: $("#success-screen"),
+  login: $("#login-screen"),
+  admin: $("#admin-screen"),
 };
+const APPLICANT_SCREENS = ["form", "review", "success"];
 
 const DEFAULT_FORM_STATUS = formStatus.textContent;
 const SUBMIT_LABEL = submitButton.textContent;
@@ -110,6 +116,7 @@ let vehicleUid = 0; // 讓每張車輛卡片的 id 不重複
 let submission = null; // 送出後鎖定的資料
 let draftTimer = null;
 let isRestoring = false;
+let lastApplicantScreen = "form"; // 從審核頁回來時要回到哪個畫面
 
 /* =========================================================
  * 日期
@@ -138,16 +145,26 @@ function isWorkday(date) {
   return day !== 0 && day !== 6 && !CONFIG.holidays.includes(toISODate(date));
 }
 
-/** 從今天（含）到活動日（不含）之間有幾個工作天。例：週一申請週三的活動 = 2 天 */
-function countLeadWorkdays(eventISO) {
-  const end = parseISODate(eventISO);
-  const cursor = parseISODate(todayISO());
+/** 從 fromISO（含）到 toISO（不含）之間有幾個工作天。例：週一申請週三的活動 = 2 天 */
+function countWorkdaysBetween(fromISO, toISO) {
+  const end = parseISODate(toISO);
+  const cursor = parseISODate(fromISO);
   let count = 0;
   while (cursor < end && count <= CONFIG.minLeadWorkdays) {
     if (isWorkday(cursor)) count += 1;
     cursor.setDate(cursor.getDate() + 1);
   }
   return count;
+}
+
+function countLeadWorkdays(eventISO) {
+  return countWorkdaysBetween(todayISO(), eventISO);
+}
+
+function addDays(iso, days) {
+  const date = parseISODate(iso);
+  date.setDate(date.getDate() + days);
+  return toISODate(date);
 }
 
 function isTooLate(eventISO) {
@@ -537,6 +554,11 @@ function showScreen(name) {
     screen.classList.toggle("is-active", active);
   });
 
+  // 右上角按鈕：在審核區時變成「回到申請表」
+  const inAdminArea = !APPLICANT_SCREENS.includes(name);
+  if (!inAdminArea) lastApplicantScreen = name;
+  adminEntryButton.textContent = inAdminArea ? "← 回到申請表" : "申請審核";
+
   window.scrollTo({ top: 0, behavior: "instant" });
 
   // 讓螢幕閱讀器知道換頁了
@@ -699,6 +721,369 @@ function submitApplication() {
 }
 
 /* =========================================================
+ * 申請審核（前端展示）
+ * 沒有後端：測試資料寫在程式裡，審核結果存在 localStorage。
+ * ========================================================= */
+const ADMIN_ACCOUNT = { username: "admin", password: "utaipei2026" }; // 僅供展示，正式系統必須由伺服器驗證
+const STATUS_LABELS = { pending: "待審核", approved: "已核准", rejected: "未核准" };
+
+const adminEntryButton = $("#admin-entry");
+const adminList = $("#admin-list");
+const adminStatus = $("#admin-status");
+const loginForm = $("#login-form");
+const loginError = $("#login-error");
+
+let adminFilter = "all";
+
+const adminSession = {
+  get() {
+    try {
+      return sessionStorage.getItem(CONFIG.adminSessionKey) === "1";
+    } catch {
+      return false;
+    }
+  },
+  set(loggedIn) {
+    try {
+      if (loggedIn) sessionStorage.setItem(CONFIG.adminSessionKey, "1");
+      else sessionStorage.removeItem(CONFIG.adminSessionKey);
+    } catch {
+      /* 忽略 */
+    }
+  },
+};
+
+let isAdmin = adminSession.get();
+
+/** 建立 DOM 的小工具：el("p", { className: "x", text: "內容" }, 子元素...) */
+function el(tag, props = {}, ...children) {
+  const node = document.createElement(tag);
+  Object.entries(props).forEach(([key, value]) => {
+    if (value == null || value === false) return;
+    if (key === "className") node.className = value;
+    else if (key === "text") node.textContent = value;
+    else if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
+    else node.setAttribute(key, value === true ? "" : String(value));
+  });
+  node.append(...children.flat().filter((child) => child != null && child !== false && child !== ""));
+  return node;
+}
+
+/** 三筆測試資料。日期以「今天」往前後推算，哪天 demo 都不會過期 */
+function buildDemoApplications() {
+  const today = todayISO();
+  const make = ({ appliedOffset, eventOffset, time, serial, ...data }) => {
+    const applicationDate = addDays(today, appliedOffset);
+    return {
+      id: `TP-${applicationDate.replaceAll("-", "")}-${serial}`,
+      applicationDate,
+      eventDate: addDays(today, eventOffset),
+      submittedAt: `${applicationDate}T${time}:00`,
+      agree: true,
+      isDemo: true,
+      ...data,
+    };
+  };
+
+  return [
+    make({
+      appliedOffset: -1,
+      eventOffset: 8,
+      time: "10:15",
+      serial: "0001",
+      department: "資訊科學系",
+      applicant: "王小明",
+      email: "cs.office@example.com",
+      eventName: "校際交流研討會",
+      enterTime: "08:30",
+      leaveTime: "17:30",
+      campus: "博愛校區",
+      remark: "貴賓約 9:00 抵達，需停靠行政大樓旁。",
+      vehicles: [
+        { plate: "ABC-1234", name: "顧北辰", phone: "0912345678" },
+        { plate: "RAB-5678", name: "林美麗", phone: "0987654321" },
+      ],
+    }),
+    make({
+      appliedOffset: -2,
+      eventOffset: 12,
+      time: "14:40",
+      serial: "0002",
+      department: "體育學系",
+      applicant: "曾國城",
+      email: "pe.office@example.com",
+      eventName: "大專校院田徑邀請賽",
+      enterTime: "07:00",
+      leaveTime: "18:00",
+      campus: "天母校區",
+      remark: "",
+      vehicles: [
+        { plate: "BXY-3021", name: "張雪峰", phone: "0921000111" },
+        { plate: "6688-QK", name: "黃奶龍", phone: "0933222444" },
+        { plate: "KLM-7720", name: "滅建國", phone: "0955666777" },
+      ],
+    }),
+    make({
+      appliedOffset: 0,
+      eventOffset: 1,
+      time: "08:05",
+      serial: "0003",
+      department: "音樂學系",
+      applicant: "家豪",
+      email: "music.office@example.com",
+      eventName: "年度畢業音樂會",
+      enterTime: "13:00",
+      leaveTime: "22:00",
+      campus: "博愛校區",
+      remark: "演出樂器需卸貨，臨時提出申請，敬請協助。",
+      vehicles: [{ plate: "TRK-0518", name: "羅成員", phone: "0910888999" }],
+    }),
+  ];
+}
+
+function getReviews() {
+  const reviews = storage.get(CONFIG.reviewsKey);
+  return reviews && typeof reviews === "object" ? reviews : {};
+}
+
+function setReview(id, review) {
+  const reviews = getReviews();
+  if (review) reviews[id] = review;
+  else delete reviews[id];
+  storage.set(CONFIG.reviewsKey, reviews);
+}
+
+/** 測試資料 + 本瀏覽器送出的申請，最新的排最前面 */
+function getAllApplications() {
+  const history = storage.get(CONFIG.historyKey);
+  const submitted = Array.isArray(history)
+    ? history.filter((item) => item && item.id && Array.isArray(item.vehicles))
+    : [];
+  const reviews = getReviews();
+
+  return [...submitted, ...buildDemoApplications()]
+    .map((app) => {
+      const review = reviews[app.id];
+      return { ...app, review: review && STATUS_LABELS[review.status] ? review : { status: "pending" } };
+    })
+    .sort((a, b) => new Date(b.submittedAt) - new Date(a.submittedAt));
+}
+
+function infoItem(term, value) {
+  return el("div", {}, el("dt", { text: term }), el("dd", { text: value || "—" }));
+}
+
+function buildVehicleTable(vehicles) {
+  return el(
+    "div",
+    { className: "admin-vehicles" },
+    el(
+      "table",
+      {},
+      el("caption", { text: `車輛名單（${vehicles.length} 輛）` }),
+      el("thead", {}, el("tr", {}, ["車號", "姓名", "手機"].map((title) => el("th", { scope: "col", text: title })))),
+      el(
+        "tbody",
+        {},
+        vehicles.map((v) => el("tr", {}, el("td", { text: v.plate }), el("td", { text: v.name }), el("td", { text: v.phone })))
+      )
+    )
+  );
+}
+
+function buildAdminActions(app) {
+  const wrap = el("div", { className: "admin-actions" });
+  const { status, reason, decidedAt } = app.review;
+
+  if (status === "pending") {
+    wrap.append(
+      el(
+        "button",
+        {
+          className: "button button-reject",
+          type: "button",
+          "aria-label": `不同意：${app.eventName}`,
+          onclick: () => openRejectForm(app, wrap),
+        },
+        "不同意"
+      ),
+      el(
+        "button",
+        {
+          className: "button button-approve",
+          type: "button",
+          "aria-label": `同意：${app.eventName}`,
+          onclick: () => decide(app, "approved"),
+        },
+        "同意"
+      )
+    );
+  } else {
+    wrap.append(
+      el(
+        "p",
+        { className: "admin-decision" },
+        el("strong", { text: STATUS_LABELS[status] }),
+        decidedAt ? `・${formatDateTime(decidedAt)}` : "",
+        reason ? `・原因：${reason}` : ""
+      ),
+      el(
+        "button",
+        { className: "button button-secondary", type: "button", onclick: () => undoDecision(app) },
+        "撤銷決定"
+      )
+    );
+  }
+
+  return wrap;
+}
+
+function openRejectForm(app, wrap) {
+  const fieldId = `reject-${app.id}`;
+  const errorId = `${fieldId}-error`;
+  const textarea = el("textarea", {
+    id: fieldId,
+    rows: 3,
+    maxlength: 100,
+    placeholder: "例如：當日停車位已滿，請改申請天母校區",
+    "aria-describedby": errorId,
+  });
+  const error = el("p", { className: "field-error", id: errorId });
+
+  const confirmReject = () => {
+    const reason = textarea.value.trim();
+    if (!reason) {
+      error.textContent = "請填寫不同意的原因";
+      textarea.classList.add("is-invalid");
+      textarea.focus();
+      return;
+    }
+    decide(app, "rejected", reason);
+  };
+
+  wrap.replaceChildren(
+    el(
+      "div",
+      { className: "field reject-form" },
+      el("label", { for: fieldId, text: "不同意的原因" }),
+      textarea,
+      error,
+      el(
+        "div",
+        { className: "reject-form-actions" },
+        el(
+          "button",
+          {
+            className: "button button-secondary",
+            type: "button",
+            onclick: () => {
+              renderAdmin();
+              focusCard(app.id);
+            },
+          },
+          "取消"
+        ),
+        el("button", { className: "button button-reject", type: "button", onclick: confirmReject }, "確認不同意")
+      )
+    )
+  );
+  textarea.focus();
+}
+
+function buildAdminCard(app) {
+  const { status } = app.review;
+  const titleId = `admin-${app.id}-title`;
+  const lead = countWorkdaysBetween(app.applicationDate, app.eventDate);
+
+  return el(
+    "article",
+    { className: "admin-card", "data-status": status, "data-id": app.id, "aria-labelledby": titleId },
+    el(
+      "div",
+      { className: "admin-card-head" },
+      el(
+        "div",
+        {},
+        el("p", { className: "admin-id", text: app.id }),
+        el("h2", { id: titleId, text: app.eventName || "（未填活動名稱）" }),
+        el("p", { className: "admin-meta", text: `${app.department}・${app.applicant}・${app.email}` })
+      ),
+      el("span", { className: `status-badge status-${status}`, text: STATUS_LABELS[status] })
+    ),
+    el(
+      "div",
+      { className: "admin-tags" },
+      el("span", { className: "admin-tag", text: app.isDemo ? "測試資料" : "本機送出" }),
+      lead < CONFIG.minLeadWorkdays &&
+        el("span", { className: "admin-tag is-warning", text: `申請時距活動僅 ${lead} 個工作天` })
+    ),
+    el(
+      "dl",
+      { className: "admin-info" },
+      infoItem("活動日期", formatDate(app.eventDate)),
+      infoItem("進出時間", formatTimeRange(app.enterTime, app.leaveTime)),
+      infoItem("停車校區", app.campus),
+      infoItem("申請時間", formatDateTime(app.submittedAt))
+    ),
+    buildVehicleTable(app.vehicles),
+    app.remark && el("dl", { className: "admin-remark" }, infoItem("備註", app.remark)),
+    buildAdminActions(app)
+  );
+}
+
+function renderAdmin() {
+  const apps = getAllApplications();
+  const counts = { all: apps.length, pending: 0, approved: 0, rejected: 0 };
+  apps.forEach((app) => (counts[app.review.status] += 1));
+
+  $$("[data-count]", screens.admin).forEach((span) => (span.textContent = counts[span.dataset.count]));
+  $$(".filter-button", screens.admin).forEach((button) =>
+    button.setAttribute("aria-pressed", String(button.dataset.filter === adminFilter))
+  );
+
+  const visible = adminFilter === "all" ? apps : apps.filter((app) => app.review.status === adminFilter);
+  adminList.replaceChildren(
+    ...(visible.length
+      ? visible.map(buildAdminCard)
+      : [el("p", { className: "admin-empty", text: "這個分類目前沒有申請。" })])
+  );
+}
+
+/** 審核後把焦點放回同一張卡片；卡片被篩掉的話就放回篩選按鈕 */
+function focusCard(id) {
+  const card = $$(".admin-card", adminList).find((item) => item.dataset.id === id);
+  const target = card ? $(".admin-actions button", card) : $('.filter-button[aria-pressed="true"]', screens.admin);
+  target?.focus();
+}
+
+function decide(app, status, reason = "") {
+  setReview(app.id, { status, reason, decidedAt: new Date().toISOString() });
+  renderAdmin();
+  adminStatus.textContent = `${app.id}「${app.eventName}」已標記為${STATUS_LABELS[status]}。`;
+  focusCard(app.id);
+}
+
+function undoDecision(app) {
+  setReview(app.id, null);
+  renderAdmin();
+  adminStatus.textContent = `已撤銷 ${app.id} 的審核結果，改回待審核。`;
+  focusCard(app.id);
+}
+
+function openAdmin() {
+  adminStatus.textContent = "";
+  renderAdmin();
+  showScreen("admin");
+}
+
+function openLogin() {
+  loginForm.reset();
+  loginError.textContent = "";
+  showScreen("login");
+  $("#login-username").focus();
+}
+
+/* =========================================================
  * 事件
  * ========================================================= */
 function isValidatable(el) {
@@ -802,6 +1187,59 @@ $("#new-application-button").addEventListener("click", () => {
   resetForm({ keepApplicant: true });
   draftStatus.textContent = "";
   showScreen("form");
+});
+
+/* ---------- 審核區事件 ---------- */
+adminEntryButton.addEventListener("click", () => {
+  const inAdminArea = !screens.login.hidden || !screens.admin.hidden;
+  if (inAdminArea) showScreen(lastApplicantScreen);
+  else if (isAdmin) openAdmin();
+  else openLogin();
+});
+
+$(".brand").addEventListener("click", (event) => {
+  event.preventDefault();
+  showScreen(lastApplicantScreen);
+});
+
+loginForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const username = $("#login-username").value.trim();
+  const password = $("#login-password").value;
+
+  if (username === ADMIN_ACCOUNT.username && password === ADMIN_ACCOUNT.password) {
+    isAdmin = true;
+    adminSession.set(true);
+    openAdmin();
+    return;
+  }
+
+  loginError.textContent = "帳號或密碼錯誤，請再試一次。";
+  $("#login-password").value = "";
+  $("#login-password").focus();
+});
+
+$("#logout-button").addEventListener("click", () => {
+  isAdmin = false;
+  adminSession.set(false);
+  showScreen(lastApplicantScreen);
+});
+
+$$(".filter-button", screens.admin).forEach((button) =>
+  button.addEventListener("click", () => {
+    adminFilter = button.dataset.filter;
+    adminStatus.textContent = "";
+    renderAdmin();
+  })
+);
+
+$("#reset-demo-button").addEventListener("click", () => {
+  if (!window.confirm("確定要重設嗎？所有審核結果會清除，本機送出的申請也會一併移除。")) return;
+  storage.remove(CONFIG.reviewsKey);
+  storage.remove(CONFIG.historyKey);
+  adminFilter = "all";
+  renderAdmin();
+  adminStatus.textContent = "已重設為三筆待審核的測試資料。";
 });
 
 // 使用者直接按 Ctrl+P 時，也印出目前的資料

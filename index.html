@@ -8,13 +8,17 @@
       content="臺北市立大學臨時停車申請系統，提供申請資料填寫、內容確認與送出結果。"
     />
     <title>臺北市立大學｜臨時停車申請</title>
+    <link rel="icon" href="data:," />
     <link rel="stylesheet" href="style.css" />
     <script src="script.js" defer></script>
   </head>
   <body>
     <header class="site-header">
       <a class="brand" href="#" aria-label="回到臨時停車申請首頁">臺北市立大學</a>
-      <span class="site-name">臨時停車申請</span>
+      <nav class="header-nav" aria-label="網站導覽">
+        <span class="site-name">臨時停車申請</span>
+        <button id="admin-entry" class="header-button" type="button">申請審核</button>
+      </nav>
     </header>
 
     <main class="page-shell">
@@ -251,6 +255,61 @@
             再申請一筆（保留申請人資料）
           </button>
         </article>
+      </section>
+
+      <!-- ===== 管理員登入（前端展示） ===== -->
+      <section id="login-screen" class="screen" aria-labelledby="login-title" hidden>
+        <div class="page-heading">
+          <h1 id="login-title">管理員登入</h1>
+          <p>總務處事務組審核臨時停車申請。</p>
+        </div>
+
+        <form id="login-form" class="form-card login-card" novalidate>
+          <p class="demo-hint">
+            <strong>展示用帳號</strong>
+            帳號 <code>admin</code>，密碼 <code>utaipei2026</code><br />
+            本頁為前端展示，沒有真實的身分驗證。
+          </p>
+
+          <div class="field">
+            <label for="login-username">帳號</label>
+            <input id="login-username" name="username" type="text" autocomplete="username" required />
+          </div>
+          <div class="field">
+            <label for="login-password">密碼</label>
+            <input id="login-password" name="password" type="password" autocomplete="current-password" required />
+          </div>
+          <p id="login-error" class="field-error login-error" aria-live="polite"></p>
+
+          <button class="button button-primary login-button" type="submit">登入</button>
+        </form>
+      </section>
+
+      <!-- ===== 申請審核（前端展示） ===== -->
+      <section id="admin-screen" class="screen" aria-labelledby="admin-title" hidden>
+        <div class="admin-heading">
+          <div class="page-heading">
+            <h1 id="admin-title">申請審核</h1>
+            <p>總務處事務組・管理員</p>
+          </div>
+          <button id="logout-button" class="button button-secondary admin-logout" type="button">登出</button>
+        </div>
+
+        <div class="admin-filters" role="group" aria-label="依狀態篩選">
+          <button class="filter-button" type="button" data-filter="all" aria-pressed="true">全部 <span data-count="all"></span></button>
+          <button class="filter-button" type="button" data-filter="pending" aria-pressed="false">待審核 <span data-count="pending"></span></button>
+          <button class="filter-button" type="button" data-filter="approved" aria-pressed="false">已核准 <span data-count="approved"></span></button>
+          <button class="filter-button" type="button" data-filter="rejected" aria-pressed="false">未核准 <span data-count="rejected"></span></button>
+        </div>
+
+        <p id="admin-status" class="admin-status" aria-live="polite"></p>
+
+        <div id="admin-list" class="admin-list"></div>
+
+        <div class="admin-footer">
+          <span>測試資料共 3 筆；在本瀏覽器送出的申請也會列在這裡。</span>
+          <button id="reset-demo-button" class="text-button" type="button">重設測試資料</button>
+        </div>
       </section>
 
       <footer class="site-footer">申請資料僅供本次停車申請與必要聯繫使用。</footer>

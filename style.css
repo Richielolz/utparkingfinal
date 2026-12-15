@@ -244,7 +244,8 @@ button {
   box-shadow: 0 0 0 3px rgba(36, 79, 109, 0.12);
 }
 
-.field input.is-invalid {
+.field input.is-invalid,
+.field textarea.is-invalid {
   border-color: var(--danger);
 }
 
@@ -806,6 +807,372 @@ button {
   display: none;
 }
 
+/* ---------- 新增：右上角入口 ---------- */
+.header-nav {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.header-button {
+  height: 36px;
+  padding: 0 14px;
+  color: var(--primary);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.header-button:hover {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+}
+
+/* ---------- 管理員登入 ---------- */
+#login-screen .page-heading {
+  text-align: center;
+}
+
+.login-card {
+  width: min(420px, 100%);
+  margin: 24px auto 0;
+  display: grid;
+  gap: 14px;
+}
+
+.demo-hint {
+  margin: 0;
+  padding: 12px 14px;
+  color: var(--text);
+  background: var(--primary-soft);
+  border-radius: 6px;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.demo-hint strong {
+  display: block;
+  font-weight: 500;
+}
+
+.demo-hint code {
+  padding: 1px 6px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 12px;
+}
+
+.login-error {
+  min-height: 0;
+  margin: -6px 0 0;
+}
+
+.login-error:empty {
+  display: none;
+}
+
+.login-button {
+  width: 100%;
+}
+
+/* ---------- 申請審核 ---------- */
+.admin-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.admin-logout {
+  min-width: 0;
+  height: 38px;
+  padding: 0 18px;
+}
+
+.admin-filters {
+  margin-top: 24px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.filter-button {
+  height: 36px;
+  padding: 0 14px;
+  color: var(--muted);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.filter-button span {
+  margin-left: 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+.filter-button[aria-pressed="true"] {
+  color: #fff;
+  background: var(--primary);
+  border-color: var(--primary);
+}
+
+.admin-status {
+  min-height: 20px;
+  margin: 12px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.admin-list {
+  margin-top: 8px;
+  display: grid;
+  gap: 16px;
+}
+
+.admin-empty {
+  padding: 40px 20px;
+  color: var(--muted);
+  text-align: center;
+  background: var(--surface);
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+}
+
+.admin-card {
+  padding: 20px 24px 22px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--border);
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+}
+
+.admin-card[data-status="pending"] {
+  border-left-color: #d59a2a;
+}
+
+.admin-card[data-status="approved"] {
+  border-left-color: #2f7d4f;
+}
+
+.admin-card[data-status="rejected"] {
+  border-left-color: var(--danger);
+}
+
+.admin-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.admin-id {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+
+.admin-card h2 {
+  margin: 2px 0 0;
+  font-size: 18px;
+  font-weight: 500;
+}
+
+.admin-meta {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.status-badge {
+  flex: 0 0 auto;
+  padding: 3px 10px;
+  border-radius: 12px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.status-pending {
+  color: var(--warning-text);
+  background: var(--warning-bg);
+}
+
+.status-approved {
+  color: #22613c;
+  background: #e8f4ec;
+}
+
+.status-rejected {
+  color: var(--danger);
+  background: #fdecea;
+}
+
+.admin-tags {
+  margin-top: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.admin-tag {
+  padding: 2px 8px;
+  color: var(--muted);
+  background: var(--surface-muted);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font-size: 12px;
+}
+
+.admin-tag.is-warning {
+  color: var(--warning-text);
+  background: var(--warning-bg);
+  border-color: var(--warning-border);
+}
+
+.admin-info {
+  margin: 16px 0 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px 20px;
+}
+
+.admin-info dt,
+.admin-remark dt {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.admin-info dd,
+.admin-remark dd {
+  margin: 2px 0 0;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.admin-remark {
+  margin: 14px 0 0;
+}
+
+.admin-remark dd {
+  white-space: pre-line;
+}
+
+.admin-vehicles {
+  margin-top: 16px;
+  overflow-x: auto;
+}
+
+.admin-vehicles table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.admin-vehicles caption {
+  padding-bottom: 6px;
+  color: var(--muted);
+  font-size: 12px;
+  text-align: left;
+}
+
+.admin-vehicles th,
+.admin-vehicles td {
+  padding: 8px 10px;
+  text-align: left;
+  border-bottom: 1px solid var(--divider);
+  white-space: nowrap;
+}
+
+.admin-vehicles th {
+  color: var(--muted);
+  background: var(--surface-muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.admin-actions {
+  margin-top: 18px;
+  padding-top: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  border-top: 1px solid var(--divider);
+}
+
+.admin-actions .button {
+  min-width: 112px;
+  height: 40px;
+  padding: 0 20px;
+}
+
+.button-approve {
+  color: #fff;
+  background: #2f7d4f;
+  border: 1px solid #2f7d4f;
+}
+
+.button-approve:hover {
+  background: #25663f;
+}
+
+.button-reject {
+  color: var(--danger);
+  background: var(--surface);
+  border: 1px solid #e7b4ae;
+}
+
+.button-reject:hover {
+  background: #fdecea;
+}
+
+.admin-decision {
+  margin: 0 auto 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.admin-decision strong {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.reject-form {
+  width: 100%;
+}
+
+.reject-form textarea {
+  min-height: 72px;
+}
+
+.reject-form-actions {
+  margin-top: 8px;
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.admin-footer {
+  margin-top: 18px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 16px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
 @media (max-width: 720px) {
   .site-header {
     height: 64px;
@@ -899,11 +1266,36 @@ button {
   .progress-list {
     font-size: 12px;
   }
+
+  .header-nav {
+    gap: 12px;
+  }
+
+  .admin-card {
+    padding: 18px 16px 20px;
+  }
+
+  .admin-info {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .admin-card-head {
+    flex-direction: column-reverse;
+    gap: 8px;
+  }
 }
 
 @media (max-width: 430px) {
   .site-name {
     display: none;
+  }
+
+  .admin-actions .button {
+    flex: 1;
+  }
+
+  .admin-decision {
+    width: 100%;
   }
 
   .section-heading-row {
